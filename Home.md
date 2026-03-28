@@ -1,5 +1,5 @@
 Welcome to the WebCluster wiki!
-Here we will publish some content about our project which is a web cluster. 
+Here we will publish some content about our project, which is a web cluster. 
 
 # Research Sources
 
