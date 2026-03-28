@@ -9,5 +9,6 @@ Here we will publish some content about our project which is a web cluster.
 - [Basic concepts Video - Web Cluster](https://youtu.be/8BBDxzJL6fY?si=7ZUVWCbUhsDIAdXa)
 - [Beej's Guide to Network Programming](https://beej.us/guide/bgnet/)
 - [UNIX Network Programming, Volume 1, Third Edition, The Sockets Networking API.pdf](https://github.com/user-attachments/files/26326760/UNIX.Network.Programming.Volume.1.Third.Edition.The.Sockets.Networking.API.pdf)
+- [RFC 9112] (https://www-rfc--editor-org.translate.goog/rfc/rfc9112.html?_x_tr_sl=en&_x_tr_tl=es&_x_tr_hl=es&_x_tr_pto=tc)
 
 ## About HTTP 1.1
