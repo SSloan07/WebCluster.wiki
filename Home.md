@@ -14,7 +14,7 @@ Here we will publish some content about our project which is a web cluster.
 ## About HTTP 1.1
 
 ## Concurrency vs Parallelism
-[Video about differences between Concurrency vs Parallism](https://youtu.be/uGheC_XRNb4?si=YYanqzjBjqIRt9vo)
+[Video Concurrency vs Parallism](https://youtu.be/uGheC_XRNb4?si=YYanqzjBjqIRt9vo)
 
 # Initial requirements
 [requerimientos-web-cluster.md](https://github.com/user-attachments/files/26326850/requerimientos-web-cluster.md)
