@@ -19,4 +19,7 @@ Here we will publish some content about our project, which is a web cluster.
 # Initial requirements
 [requerimientos-web-cluster.md](https://github.com/user-attachments/files/26326850/requerimientos-web-cluster.md)
 
+# Socket Manual from linux 
+[Socket Linux Guide](https://www-linuxhowtos-org.translate.goog/manpages/2/socket.htm?_x_tr_sl=en&_x_tr_tl=es&_x_tr_hl=es&_x_tr_pto=tc)
+
 
