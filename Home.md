@@ -10,7 +10,7 @@
 
 # 1. Introduction
 
-WebCluster is a system developed in C that implements an reverse proxy with load balancing among multiple backend servers. The proxy receives HTTP requests from external clients, decides whether it can respond from cache or whether it must contact a backend server, selects a backend through Round Robin, forwards the request, receives the response, and sends it back to the client.
+WebCluster is a system developed in C that implements a reverse proxy with load balancing among multiple backend servers. The proxy receives HTTP requests from external clients, decides whether it can respond from cache or whether it must contact a backend server, selects a backend through Round Robin, forwards the request, receives the response, and sends it back to the client.
 
 The project also includes concurrent client handling using POSIX threads, TCP socket communication, external configuration through a `.conf` file, logging, persistent disk cache with TTL, and an executable backend server based on `backend_main.c`.
 
