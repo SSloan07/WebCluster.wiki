@@ -1,6 +1,7 @@
 # Technical Wiki - WebCluster
 
 > **Project:** WebCluster + HTTP Parser
+
 > **System type:** HTTP reverse proxy with load balancing, concurrency, persistent disk cache, and backend server execution mode.  
 > **Main language:** C  
 > **Base architecture:** Client - Reverse Proxy - Backend Servers  
