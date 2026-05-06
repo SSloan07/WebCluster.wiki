@@ -91,10 +91,6 @@ This project combines several programming approaches:
 | Protocol-oriented programming | Processing of HTTP messages, methods, headers, and responses. |
 | Struct-based programming | Use of `struct` to represent sockets, backends, load balancer, cache, and thread arguments. |
 
-Recommended formal description:
-
-> WebCluster is a network system developed in C under a client-server architecture, using modular programming, concurrent programming with POSIX threads, and TCP socket communication. The system implements an HTTP reverse proxy with Round Robin load balancing, HTTP message processing, a backend server mode, and persistent disk cache with TTL.
-
 ---
 
 # 5. General architecture
