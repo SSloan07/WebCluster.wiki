@@ -114,12 +114,11 @@ General flow:
 
 ```mermaid
 flowchart LR
-    Client[HTTP Client\ncurl / browser / test client] --> Proxy[WebCluster Reverse Proxy]
+    Client[HTTP Client\ncurl / browser / test client] --> Proxy[Reverse Proxy + Load Balancer]
     Proxy --> Cache[(Persistent disk cache\n.cache/)]
-    Proxy --> LB[Round Robin Load Balancer]
-    LB --> B1[Backend Server 1\nbackend_main.c]
-    LB --> B2[Backend Server 2\nbackend_main.c]
-    LB --> B3[Backend Server 3\nbackend_main.c]
+    Proxy --> B1[Backend Server 1\nbackend_main.c]
+    Proxy --> B2[Backend Server 2\nbackend_main.c]
+    Proxy --> B3[Backend Server 3\nbackend_main.c]
     B1 --> Proxy
     B2 --> Proxy
     B3 --> Proxy
