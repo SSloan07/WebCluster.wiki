@@ -1,6 +1,6 @@
 # Technical Wiki - WebCluster
 
-> **Project:** WebCluster + HTTP Parser
+> **Project:** WebCluster + HTTP/1.1 protocol
 >
 > **System type:** HTTP reverse proxy with load balancing, concurrency, persistent disk cache, and backend server execution mode.  
 > **Main language:** C  
@@ -22,7 +22,7 @@ This project is classified as a networking and systems programming project becau
 
 ## 2.1 General objective
 
-Design and implement an HTTP reverse proxy in C that receives client requests, distributes them among backend servers using Round Robin load balancing, and optimizes repeated responses through a persistent disk cache system.
+Design and implement a reverse proxy, web server, and HTTP/1.1 protocol in C that receives client requests, distributes them among backend servers using Round Robin load balancing, and optimizes repeated responses through a persistent disk cache system.
 
 ## 2.2 Specific objectives
 
