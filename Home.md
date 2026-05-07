@@ -1157,8 +1157,6 @@ classDiagram
     cache_store_t --> cache_entry_t
 ```
 
-Note: Mermaid uses `classDiagram`, but this project is not object-oriented. The diagram is used only to visually represent C structs and relationships.
-
 ---
 
 # 16. Variable, file, and programming style conventions
