@@ -1309,8 +1309,6 @@ CONNECT request example:
 curl.exe -v -x http://127.0.0.1:8080 https://example.com/
 ```
 
-Note: The `CONNECT` test depends on how the tunnel target is resolved and whether the proxy implementation allows the requested destination.
-
 ---
 
 # 18. Recommended functional tests
