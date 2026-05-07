@@ -1165,8 +1165,6 @@ This section documents naming and programming conventions. This is not limited t
 
 ## 16.1 File and folder naming
 
-Observed and recommended conventions:
-
 | Element | Convention | Example |
 |---|---|---|
 | Module folders | Descriptive module name | `Network`, `Proxy`, `HTTP`, `cache`, `ManageClient` |
@@ -1176,89 +1174,7 @@ Observed and recommended conventions:
 | Utility files | Use `utils` when grouping helper functions | `cache/utils/cache_utils.c` |
 | Entry-point files | Use clear names for executables | `main.c`, `backend_main.c`, `client_main.c` |
 
-Recommended examples:
-
-```text
-main.c
-backend_main.c
-client_main.c
-manage_client.c
-manage_client_utils.c
-cache_utils.c
-RoundRobin.c
-LoadBalancer.h
-HttpTypes.h
-```
-
-## 16.2 Function naming
-
-Recommended convention:
-
-- Use `snake_case`.
-- Start with the module name when the function clearly belongs to a module.
-- Use verbs to describe actions.
-
-Examples from the project:
-
-```c
-load_config()
-logger_init()
-cluster_init()
-cluster_add_server()
-lb_next_server()
-tcp_create_server()
-tcp_accept()
-tcp_connect()
-tcp_recv()
-tcp_send_all()
-cache_init()
-cache_lookup()
-cache_save()
-cache_delete()
-cache_cleanup_expired()
-http_parse_request()
-http_build_cache_key()
-http_request_is_cacheable()
-```
-
-Recommended pattern:
-
-```text
-module_action_object()
-```
-
-Examples:
-
-```c
-cache_save()
-cache_lookup()
-http_parse_request()
-tcp_send_all()
-```
-
-## 16.3 Variable naming
-
-Recommended convention:
-
-- Use `snake_case` for variables.
-- Use descriptive names instead of very short names, except for local counters.
-- Prefer names that reveal the role of the variable.
-
-Examples:
-
-```c
-client_fd
-destination_fd
-backend_name
-cache_key
-buffer_size
-bytes_read
-selected_backend
-request_buffer
-response_buffer
-```
-
-## 16.4 Data type naming
+## 16.2 Data type naming
 
 Observed and recommended convention:
 
@@ -1278,7 +1194,7 @@ http_parse_result_t
 net_socket_t
 ```
 
-## 16.5 Constant and macro naming
+## 16.3 Constant and macro naming
 
 Recommended convention:
 
@@ -1296,7 +1212,7 @@ Examples:
 #define CACHE_MAX_ENTRIES 100
 ```
 
-## 16.6 General programming style
+## 16.4 General programming style
 
 The general programming style of the project is procedural and modular.
 
