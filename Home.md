@@ -1,8 +1,7 @@
 # Technical Wiki - WebCluster
 
-> **Project:** WebCluster + HTTP/1.1 protocol
->
-> **System type:** HTTP reverse proxy with load balancing, concurrency, persistent disk cache, and backend server execution mode.  
+> **Project:** WebCluster + HTTP/1.1 protocol  
+> **System type:** HTTP reverse proxy with load balancing, concurrency, persistent disk cache, backend server execution mode, and role-selection menu.  
 > **Main language:** C  
 > **Base architecture:** Client - Reverse Proxy - Backend Servers  
 
@@ -14,6 +13,11 @@ WebCluster is a system developed in C that implements a reverse proxy with load 
 
 The project also includes concurrent client handling using POSIX threads, TCP socket communication, external configuration through a `.conf` file, logging, persistent disk cache with TTL, and an executable backend server based on `backend_main.c`.
 
+- `main.c` is the general entry point of the program and displays a menu to choose the execution role.
+- `proxy_main.c` contains the proxy startup logic.
+- `backend_main.c` contains the backend server startup logic.
+- When the program is executed as a proxy, the proxy does not require the `www/` folder. The `www/` document root is only required on machines running backend mode.
+
 This project is classified as a networking and systems programming project because it works directly with sockets, files, memory, data structures in C, threads, and HTTP message processing.
 
 ---
@@ -22,10 +26,13 @@ This project is classified as a networking and systems programming project becau
 
 ## 2.1 General objective
 
-Design and implement a reverse proxy, web server, and HTTP/1.1 protocol in C that receives client requests, distributes them among backend servers using Round Robin load balancing, and optimizes repeated responses through a persistent disk cache system.
+Design and implement a reverse proxy, backend web server, and HTTP/1.1 protocol handling in C, allowing the system to run either as a WebCluster proxy or as a backend server from a startup menu. The proxy receives client requests, distributes them among backend servers using Round Robin load balancing, and optimizes repeated responses through a persistent disk cache system.
 
 ## 2.2 Specific objectives
 
+- Implement a role-selection entry point using `main.c`.
+- Separate proxy startup logic into `proxy_main.c`.
+- Provide a backend server execution mode using `backend_main.c`.
 - Implement a proxy server using TCP sockets.
 - Accept multiple client connections concurrently using POSIX threads.
 - Parse HTTP requests received from clients.
@@ -35,8 +42,8 @@ Design and implement a reverse proxy, web server, and HTTP/1.1 protocol in C tha
 - Implement a disk cache system with TTL.
 - Register relevant system events through logs.
 - Allow external configuration of the proxy port, cache TTL, and backend servers using `pibl.conf`.
-- Provide a backend server executable using `backend_main.c` for testing and deployment.
-- Maintain a modular structure that separates networking, proxy, HTTP, cache, configuration, backend, and client management logic.
+- Keep backend static resources under the backend deployment, not under the proxy deployment.
+- Maintain a modular structure that separates menu, proxy, networking, HTTP, cache, configuration, backend, and client management logic.
 
 ---
 
@@ -46,8 +53,11 @@ Design and implement a reverse proxy, web server, and HTTP/1.1 protocol in C tha
 
 The system allows:
 
+- Selecting the execution mode from `main.c`.
+- Running the system as a reverse proxy through `proxy_main.c`.
+- Running the system as a backend server through `backend_main.c`.
 - Receiving HTTP requests from clients.
-- Creating an independent thread for each connected client.
+- Creating an independent thread for each connected client in proxy mode.
 - Parsing the received HTTP request.
 - Validating whether the HTTP method is supported.
 - Handling `CONNECT` requests through a TCP tunnel.
@@ -61,19 +71,19 @@ The system allows:
 - Saving cacheable responses to disk.
 - Removing expired cache entries through lazy validation and a cleaner thread.
 - Registering system events in a log file.
-- Running backend servers through `backend_main.c` using the same project codebase.
+- Running backend servers using the same codebase but a different role.
 
 ## 3.2 Known limitations
 
 The system is not intended to be a complete commercial proxy. Some limitations are:
 
-- It does not implement all advanced HTTP caching rules.
 - The Round Robin load balancer does not consider actual CPU usage, memory usage, backend latency, or dynamic traffic load.
 - The system depends on POSIX APIs, so it is mainly oriented to Linux or compatible environments.
 - Fixed buffer sizes may limit very large requests or responses.
 - It does not implement client authentication.
 - It does not implement a database for the cache index; it uses a plain text file instead.
 - It does not implement HTTPS termination as a production-grade reverse proxy would.
+- The proxy role does not serve static files directly from `www/`; static resources belong to backend deployments.
 
 ---
 
@@ -86,8 +96,8 @@ This project combines several programming approaches:
 | C programming | Use of pointers, structs, memory management, files, arrays, buffers, and functions. |
 | Systems programming | Use of sockets, threads, files, descriptors, and operating-system-level APIs. |
 | Network programming | Communication between client, proxy, and backend servers through TCP. |
-| Concurrent programming | Creation of one thread per client using `pthread_create`. |
-| Modular programming | Separation into modules: network, proxy, HTTP, cache, configuration, backend, and client management. |
+| Concurrent programming | Creation of one thread per client using `pthread_create` in proxy mode. |
+| Modular programming | Separation into modules: menu, proxy, network, HTTP, cache, configuration, backend, and client management. |
 | Protocol-oriented programming | Processing of HTTP messages, methods, headers, and responses. |
 | Struct-based programming | Use of `struct` to represent sockets, backends, load balancer, cache, and thread arguments. |
 
@@ -97,7 +107,14 @@ This project combines several programming approaches:
 
 The system follows an architecture where the client does not communicate directly with backend servers. Instead, all requests first go through the reverse proxy.
 
-General flow:
+The execution role is selected first:
+
+1. `main.c` starts the program.
+2. The user selects proxy mode or backend mode.
+3. If proxy mode is selected, the program runs the proxy logic from `proxy_main.c`.
+4. If backend mode is selected, the program runs the backend logic from `backend_main.c`.
+
+General proxy flow:
 
 1. The client sends an HTTP request to the proxy.
 2. The proxy receives the request through TCP sockets.
@@ -114,15 +131,31 @@ General flow:
 
 ```mermaid
 flowchart LR
-    Client[HTTP Client\ncurl / browser / test client] --> Proxy[Reverse Proxy + Load Balancer]
+    Client[HTTP Client\ncurl / browser / test client] --> Proxy[WebCluster Reverse Proxy\nproxy_main.c]
     Proxy --> Cache[(Persistent disk cache\n.cache/)]
-    Proxy --> B1[Backend Server 1\nbackend_main.c]
-    Proxy --> B2[Backend Server 2\nbackend_main.c]
-    Proxy --> B3[Backend Server 3\nbackend_main.c]
+    Proxy --> LB[Round Robin Load Balancer]
+    LB --> B1[Backend Server 1\nbackend_main.c + www/]
+    LB --> B2[Backend Server 2\nbackend_main.c + www/]
+    LB --> B3[Backend Server 3\nbackend_main.c + www/]
     B1 --> Proxy
     B2 --> Proxy
     B3 --> Proxy
     Proxy --> Client
+```
+
+## Diagram 2: Startup role selection
+
+```mermaid
+flowchart TD
+    A[Start program\nmain.c] --> B{Select execution role}
+    B -- Proxy mode --> C[Run proxy_main.c]
+    B -- Backend mode --> D[Run backend_main.c]
+    C --> E[Load pibl.conf]
+    C --> F[Initialize cache and logs]
+    C --> G[Listen as reverse proxy]
+    D --> H[Ask or receive backend port]
+    D --> I[Set document root www/]
+    D --> J[Listen as backend server]
 ```
 
 ---
@@ -134,9 +167,8 @@ Main project structure:
 ```text
 WebCluster/
 ├── main.c
+├── proxy_main.c
 ├── backend_main.c
-├── client_main.c
-├── main_http.c
 ├── makefile
 ├── pibl.conf
 ├── pibl.log
@@ -162,27 +194,26 @@ WebCluster/
 
 | Path | Responsibility |
 |---|---|
-| `main.c` | Proxy entry point. Loads configuration, initializes logs, load balancer, cache, TCP server, and accepts clients. |
-| `backend_main.c` | Backend server entry point. It is used to run backend servers that receive HTTP requests forwarded by the proxy. |
-| `client_main.c` | Test client executable, if compiled and used. |
-| `main_http.c` | HTTP-related test or integration entry point, depending on the build target. |
+| `main.c` | General entry point. Displays a menu to choose whether the program runs as a proxy or as a backend. |
+| `proxy_main.c` | Proxy entry point. Contains the proxy initialization logic previously located in `main.c`. Loads configuration, initializes logs, load balancer, cache, TCP server, and accepts clients. |
+| `backend_main.c` | Backend server entry point. Runs an HTTP backend server that receives forwarded requests from the proxy. |
 | `makefile` | Automates project compilation. |
-| `pibl.conf` | Configuration file for proxy port, TTL, and backend servers. |
-| `pibl.log` | Log file generated by the system. |
+| `pibl.conf` | Configuration file for proxy port, TTL, and backend servers. Used by the proxy role. |
+| `pibl.log` | Log file generated by the system, mainly in proxy mode. |
 | `Configuration/` | Module responsible for loading and representing system configuration. |
 | `ManageClient/` | Module responsible for handling each client connected to the proxy. |
 | `src/Network/` | TCP communication module and socket abstraction. |
 | `src/Proxy/` | Cluster, Round Robin load balancing, and logging module. |
-| `src/HTTP/` | HTTP parsing, structures, and supported methods. |
-| `src/cache/` | Persistent disk cache module. |
-| `www/` | Static files used by the backend servers. |
-| `.cache/` | Folder where cached responses and the cache index are stored. |
+| `src/HTTP/` | HTTP parsing, structures, and supported methods. Used by both proxy and backend logic. |
+| `src/cache/` | Persistent disk cache module used by the proxy role. |
+| `www/` | Static document root used by backend servers. It is not required on a server deployed only as proxy. |
+| `.cache/` | Folder where cached responses and the cache index are stored. It is required by the proxy role. |
 
 ---
 
 # 7. System modules
 
-## 7.1 Main proxy module
+## 7.1 Startup menu module
 
 Main file:
 
@@ -190,7 +221,33 @@ Main file:
 
 Responsibilities:
 
-- Print the system startup message.
+- Start the program.
+- Display the execution menu.
+- Ask whether the current process should run as proxy or backend.
+- Delegate execution to the selected role.
+- Keep the project easier to deploy from the same codebase.
+
+Conceptual flow:
+
+```text
+main.c
+ ├── show menu
+ ├── read selected option
+ ├── if proxy selected: run proxy_main logic
+ └── if backend selected: run backend_main logic
+```
+
+---
+
+## 7.2 Proxy module
+
+Main file:
+
+- `proxy_main.c`
+
+Responsibilities:
+
+- Print the proxy startup message.
 - Load configuration from `pibl.conf`.
 - Initialize the logging system.
 - Create the load balancer.
@@ -206,7 +263,7 @@ Responsibilities:
 Summary flow:
 
 ```text
-main.c
+proxy_main.c
  ├── load_config()
  ├── logger_init()
  ├── cluster_init()
@@ -219,9 +276,11 @@ main.c
  └── pthread_create(manage_client)
 ```
 
+The proxy deployment does not need `www/` because it does not serve files directly. It forwards requests to backend servers and may store responses in `.cache/`.
+
 ---
 
-## 7.2 Backend server module
+## 7.3 Backend server module
 
 Main file:
 
@@ -230,14 +289,14 @@ Main file:
 Responsibilities:
 
 - Start an HTTP backend server process.
-- Listen on the port received as an execution argument.
-- Use the configured document root, for example `./www`.
+- Listen on the configured or selected backend port.
+- Use the configured document root, usually `./www`.
 - Receive HTTP requests forwarded by the proxy.
 - Use the HTTP parsing and method-processing logic available in the project.
 - Serve static resources or process supported HTTP methods according to the backend implementation.
 - Return HTTP responses to the proxy.
 
-Typical execution:
+Typical direct execution, if the compiled backend target is available:
 
 ```bash
 ./backend 5001 ./www backend1
@@ -259,7 +318,7 @@ backend_main.c
 
 ---
 
-## 7.3 Configuration module
+## 7.4 Configuration module
 
 Files:
 
@@ -292,7 +351,7 @@ BACKEND=127.0.0.1:5003
 
 ---
 
-## 7.4 TCP network module
+## 7.5 TCP network module
 
 Main files:
 
@@ -305,6 +364,7 @@ Main files:
 Responsibilities:
 
 - Create the proxy TCP server socket.
+- Create backend TCP server sockets.
 - Accept incoming client connections.
 - Create connections to backend servers.
 - Send data through TCP.
@@ -323,9 +383,10 @@ tcp_send_all(...)
 tcp_close(...)
 tcp_handle_connect(...)
 ```
+
 ---
 
-## 7.5 Proxy and load balancer module
+## 7.6 Proxy and load balancer module
 
 Main files:
 
@@ -356,8 +417,6 @@ typedef struct load_balancer {
 } load_balancer_t;
 ```
 
-Field meaning:
-
 | Field | Description |
 |---|---|
 | `servers` | Array of registered backend servers. |
@@ -367,7 +426,7 @@ Field meaning:
 
 ---
 
-## 7.6 Client handling module
+## 7.7 Client handling module
 
 Main files:
 
@@ -418,7 +477,7 @@ manage_client()
 
 ---
 
-## 7.7 HTTP module
+## 7.8 HTTP module
 
 Main files:
 
@@ -443,6 +502,7 @@ Responsibilities:
 - Process supported HTTP methods.
 - Build HTTP responses.
 - Free memory associated with requests and responses.
+- Serve as shared logic for both the proxy and backend execution roles.
 
 HTTP methods present in the project:
 
@@ -455,20 +515,9 @@ HTTP methods present in the project:
 - `TRACE`
 - `CONNECT`
 
-Important notes:
-
-- `GET` requests a resource and can usually be cacheable.
-- `HEAD` requests only headers without a response body.
-- `POST` sends data to the server.
-- `PUT` replaces or creates a resource.
-- `DELETE` removes a resource.
-- `OPTIONS` checks the communication options available for a target resource, server, or proxy.
-- `TRACE` returns a representation of the received request.
-- `CONNECT` creates a TCP tunnel.
-
 ---
 
-## 7.8 Cache module
+## 7.9 Cache module
 
 Main files:
 
@@ -529,22 +578,10 @@ Cache index format:
 expires_at|file_path|cache_key
 ```
 
-Conceptual example:
-
-```text
-1715300000|.cache/123456.cache|GET|127.0.0.1:8080|/index.html
-```
-
 Cache key format:
 
 ```text
 METHOD|HOST|URI
-```
-
-Example:
-
-```text
-GET|127.0.0.1:8080|/index.html
 ```
 
 Simplified cacheability rules implemented in the project:
@@ -564,8 +601,6 @@ Simplified cacheability rules implemented in the project:
 
 A request has a cache miss when no cached response exists or when the cached entry has already expired.
 
-Flow:
-
 1. The client sends an HTTP request.
 2. The proxy receives the request.
 3. The proxy parses the request.
@@ -579,7 +614,7 @@ Flow:
 11. The proxy sends the response to the client.
 12. The proxy saves the response in cache if applicable.
 
-## Diagram 2: Sequence with cache miss
+## Diagram 3: Sequence with cache miss
 
 ```mermaid
 sequenceDiagram
@@ -607,8 +642,6 @@ sequenceDiagram
 
 A request has a cache hit when a response exists on disk and its TTL is still valid.
 
-Flow:
-
 1. The client sends an HTTP request.
 2. The proxy receives and parses the request.
 3. The proxy determines that the request is cacheable.
@@ -617,7 +650,7 @@ Flow:
 6. The proxy reads the cached file.
 7. The proxy responds to the client without contacting any backend.
 
-## Diagram 3: Sequence with cache hit
+## Diagram 4: Sequence with cache hit
 
 ```mermaid
 sequenceDiagram
@@ -641,8 +674,6 @@ sequenceDiagram
 
 The `CONNECT` method is different from normal HTTP forwarding. Instead of requesting a file, it asks the proxy to open a TCP tunnel to a destination server. Once the tunnel is established, the proxy forwards raw bytes in both directions.
 
-Flow:
-
 1. The client sends a `CONNECT host:port HTTP/1.1` request.
 2. The proxy parses the request.
 3. The proxy identifies that the method is `CONNECT`.
@@ -654,7 +685,7 @@ Flow:
 9. Any bytes received from the destination are sent to the client.
 10. The tunnel ends when either side closes the connection or an error occurs.
 
-## Diagram 4: CONNECT tunnel sequence
+## Diagram 5: CONNECT tunnel sequence
 
 ```mermaid
 sequenceDiagram
@@ -684,9 +715,7 @@ sequenceDiagram
 
 ## 8.4 OPTIONS request with Max-Forwards
 
-The `OPTIONS` method can be used to ask which HTTP methods are allowed. When the `Max-Forwards` header is present, the proxy must decide whether to answer locally or forward the request.
-
-Flow:
+The `OPTIONS` method can be used to ask which HTTP methods are allowed. When the `Max-Forwards` header is present, the proxy decides whether to answer locally or forward the request.
 
 1. The client sends an `OPTIONS` request.
 2. The proxy checks the `Max-Forwards` header.
@@ -694,7 +723,7 @@ Flow:
 4. If the value is `0`, the proxy answers locally with the `Allow` header.
 5. If the value is greater than `0`, the proxy decrements the value and forwards the request to a backend.
 
-## Diagram 5: OPTIONS with Max-Forwards sequence
+## Diagram 6: OPTIONS with Max-Forwards sequence
 
 ```mermaid
 sequenceDiagram
@@ -722,7 +751,7 @@ sequenceDiagram
 
 The proxy uses concurrent programming through POSIX threads.
 
-In `main.c`, each client accepted through `tcp_accept` receives memory for a `thread_args_t` structure, and a new thread is created with `pthread_create`. Then, `pthread_detach` is used so the thread can release its resources automatically when it finishes.
+In proxy mode, `proxy_main.c` accepts clients through `tcp_accept`, allocates memory for a `thread_args_t` structure, and creates a new thread with `pthread_create`. Then, `pthread_detach` is used so the thread can release its resources automatically when it finishes.
 
 Important shared resources:
 
@@ -732,7 +761,7 @@ Important shared resources:
 | Cache | Several threads could read or write the index at the same time. | `pthread_mutex_t mutex` inside `cache_store_t` |
 | Log file | Several threads could write events simultaneously. | Managed by the logger module. |
 
-## Diagram 6: Client handling activity
+## Diagram 7: Client handling activity
 
 ```mermaid
 flowchart TD
@@ -775,8 +804,6 @@ flowchart TD
 
 Round Robin load balancing distributes requests in a circular way among the available backend servers.
 
-If three servers are registered, the expected selection is:
-
 | Request | Selected backend |
 |---|---|
 | 1 | Backend 1 |
@@ -788,7 +815,7 @@ If three servers are registered, the expected selection is:
 
 The load balancer maintains a `current` index to remember the next backend to use.
 
-## Diagram 7: Round Robin flow
+## Diagram 8: Round Robin flow
 
 ```mermaid
 flowchart LR
@@ -806,6 +833,8 @@ flowchart LR
 
 The cache stores HTTP responses on disk to avoid contacting a backend when an equivalent request is repeated within the configured TTL.
 
+The cache belongs to the proxy role. Backend servers do not need `.cache/` to serve static resources.
+
 ## 11.1 Cache key creation
 
 The cache key is built using:
@@ -819,8 +848,6 @@ Example:
 ```text
 GET|127.0.0.1:8080|/index.html
 ```
-
-This differentiates resources by method, host, and path.
 
 ## 11.2 Saving to disk
 
@@ -859,7 +886,7 @@ Lazy deletion happens when a client requests a resource and the proxy detects th
 
 The project also starts a cleaner thread that scans the index and removes expired entries even if no client has requested them recently.
 
-## Diagram 8: Cache entry lifecycle
+## Diagram 9: Cache entry lifecycle
 
 ```mermaid
 stateDiagram-v2
@@ -912,13 +939,16 @@ Connection: close
 
 # 13. Component diagram
 
-This diagram explains how the code is internally divided. It includes both the proxy entry point and the backend entry point because the same project can be compiled/executed either as the WebCluster proxy or as a backend server.
+This diagram explains how the code is internally divided. It includes `main.c` as the role-selection entry point, `proxy_main.c` as the proxy role, and `backend_main.c` as the backend role.
 
-## Diagram 9: System components
+## Diagram 10: System components
 
 ```mermaid
 flowchart TD
-    ProxyMain[main.c\nProxy entry point] --> Config[Configuration\nconfig.c / config.h]
+    Main[main.c\nRole-selection menu] --> ProxyMain[proxy_main.c\nProxy role]
+    Main --> BackendMain[backend_main.c\nBackend role]
+
+    ProxyMain --> Config[Configuration\nconfig.c / config.h]
     ProxyMain --> Logger[Logger\nLogger.c / Logger.h]
     ProxyMain --> Cluster[Cluster\nCluster.c / Cluster.h]
     ProxyMain --> Network[Network TCP\ntcp.c / socket.h]
@@ -932,7 +962,7 @@ flowchart TD
     Cluster --> RR
     HTTP --> Methods[GET HEAD POST PUT DELETE OPTIONS TRACE CONNECT]
 
-    BackendMain[backend_main.c\nBackend server entry point] --> Network
+    BackendMain --> Network
     BackendMain --> HTTP
     BackendMain --> Methods
     BackendMain --> WWW[Document root\nwww/]
@@ -944,11 +974,16 @@ flowchart TD
 
 The same project codebase can be used to deploy different roles:
 
-- A server running the WebCluster proxy executable.
-- One or more servers running the backend executable based on `backend_main.c`.
+- A server running the WebCluster proxy role through `proxy_main.c`.
+- One or more servers running the backend role through `backend_main.c`.
 - A client machine that sends HTTP requests using `curl`, a browser, or a custom client.
 
 In local tests, all components can run on the same machine using different ports. In a distributed deployment, the proxy and backend servers should run on different machines or virtual servers.
+
+Important deployment rule:
+
+- A proxy-only server requires `pibl.conf`, `.cache/`, logs, and access to backend IPs. It does not need `www/`.
+- A backend-only server requires the backend executable and `www/` as its document root. It does not need `.cache/` or proxy configuration unless it will also run proxy mode.
 
 ## 14.1 Distributed deployment diagram
 
@@ -956,9 +991,10 @@ In local tests, all components can run on the same machine using different ports
 flowchart LR
     ClientMachine[Client machine\ncurl / browser] -->|HTTP requests| ProxyServer
 
-    subgraph ProxyServer[Server A - WebCluster Proxy]
-        ProxyExec[Proxy executable\nmain.c]
-        ProxyConf[pibl.conf\nBackend IPs and ports]
+    subgraph ProxyServer[Server A - WebCluster Proxy Role]
+        MenuA[main.c menu\nselect proxy mode]
+        ProxyExec[proxy_main.c\nreverse proxy execution]
+        ProxyConf[pibl.conf\nbackend IPs and ports]
         ProxyLog[pibl.log]
         ProxyCache[(.cache/)]
     end
@@ -967,20 +1003,32 @@ flowchart LR
     ProxyServer -->|HTTP forwarding| BackendServer2
     ProxyServer -->|HTTP forwarding| BackendServer3
 
-    subgraph BackendServer1[Server B - Backend 1]
-        BE1[Backend executable\nbackend_main.c]
+    subgraph BackendServer1[Server B - Backend Role 1]
+        MenuB[main.c menu\nselect backend mode]
+        BE1[backend_main.c]
         WWW1[www/ document root]
     end
 
-    subgraph BackendServer2[Server C - Backend 2]
-        BE2[Backend executable\nbackend_main.c]
+    subgraph BackendServer2[Server C - Backend Role 2]
+        MenuC[main.c menu\nselect backend mode]
+        BE2[backend_main.c]
         WWW2[www/ document root]
     end
 
-    subgraph BackendServer3[Server D - Backend 3]
-        BE3[Backend executable\nbackend_main.c]
+    subgraph BackendServer3[Server D - Backend Role 3]
+        MenuD[main.c menu\nselect backend mode]
+        BE3[backend_main.c]
         WWW3[www/ document root]
     end
+
+    MenuA --> ProxyExec
+    ProxyExec --> ProxyConf
+    ProxyExec --> ProxyLog
+    ProxyExec --> ProxyCache
+
+    MenuB --> BE1
+    MenuC --> BE2
+    MenuD --> BE3
 
     BE1 --> WWW1
     BE2 --> WWW2
@@ -989,15 +1037,23 @@ flowchart LR
 
 ## 14.2 Proxy server deployment
 
-A machine deployed as a proxy server should contain:
+A machine deployed only as a proxy server should contain:
 
 ```text
 WebCluster proxy server
-├── proxy executable generated from main.c
+├── executable generated from the project
+├── main.c role-selection menu
+├── proxy_main.c proxy logic
 ├── pibl.conf
 ├── pibl.log
 ├── .cache/
 └── network access to backend servers
+```
+
+A proxy-only server does not require:
+
+```text
+www/
 ```
 
 The proxy configuration must point to the real backend server addresses:
@@ -1012,39 +1068,48 @@ BACKEND=10.0.0.13:5001
 
 ## 14.3 Backend server deployment
 
-A machine deployed as a backend server should contain:
+A machine deployed only as a backend server should contain:
 
 ```text
 WebCluster backend server
-├── backend executable generated from backend_main.c
+├── executable generated from the project
+├── main.c role-selection menu
+├── backend_main.c backend logic
 ├── www/
 └── network access from the proxy server
 ```
 
-Example backend execution:
+Example backend execution if direct backend target is available:
 
 ```bash
 ./backend 5001 ./www backend1
 ```
 
+If execution is done through the main menu, the user selects backend mode and provides the port, document root, and backend name according to the menu prompts.
+
 ## 14.4 Local development deployment
 
-For local testing, the proxy and all backends can run on the same machine using different ports:
+For local testing, the proxy and all backends can run on the same machine using different ports. In that case, the same local project folder may contain both `.cache/` and `www/`, even though a real proxy-only deployment does not need `www/`.
 
 ```mermaid
 flowchart TD
     subgraph LocalMachine[Local machine / Linux environment]
-        Proxy[Proxy WebCluster\nPort 8080]
+        MainMenu[main.c\nrole-selection menu]
+        Proxy[Proxy role\nPort 8080]
         Cache[(.cache/ folder)]
         Log[(pibl.log file)]
         Conf[pibl.conf]
-        WWW[www/ folder]
+        WWW[www/ folder\nused by backend mode]
         B1[Backend 1\nPort 5001]
         B2[Backend 2\nPort 5002]
         B3[Backend 3\nPort 5003]
     end
 
     Client[External client\ncurl / browser] --> Proxy
+    MainMenu --> Proxy
+    MainMenu --> B1
+    MainMenu --> B2
+    MainMenu --> B3
     Proxy --> Conf
     Proxy --> Log
     Proxy --> Cache
@@ -1114,7 +1179,7 @@ thread_args_t
  └── cache_store
 ```
 
-## Diagram 10: Relationship between main structures
+## Diagram 11: Relationship between main structures
 
 ```mermaid
 classDiagram
@@ -1157,6 +1222,8 @@ classDiagram
     cache_store_t --> cache_entry_t
 ```
 
+Note: Mermaid uses `classDiagram`, but this project is not object-oriented. The diagram is used only to visually represent C structs and relationships.
+
 ---
 
 # 16. Variable, file, and programming style conventions
@@ -1167,14 +1234,98 @@ This section documents naming and programming conventions. This is not limited t
 
 | Element | Convention | Example |
 |---|---|---|
-| Module folders | Descriptive module name | `Network`, `Proxy`, `HTTP`, `cache`, `ManageClient` |
-| C source files | Descriptive name related to the module | `manage_client.c`, `tcp.c`, `config.c` |
-| Header files | Same name as the related `.c` file | `manage_client.h`, `tcp.h`, `config.h` |
-| Shared type files | Separate file for shared types | `cacheTypes.h`, `HttpTypes.h`, `LoadBalancer.h` |
-| Utility files | Use `utils` when grouping helper functions | `cache/utils/cache_utils.c` |
-| Entry-point files | Use clear names for executables | `main.c`, `backend_main.c`, `client_main.c` |
+| Main menu file | Use `main.c` only for selecting the execution role. | `main.c` |
+| Role-specific entry points | Use suffix `_main.c` for executable role logic. | `proxy_main.c`, `backend_main.c`, `client_main.c` |
+| Module folders | Descriptive module name. | `Network`, `Proxy`, `HTTP`, `cache`, `ManageClient` |
+| C source files | Descriptive name related to the module. | `manage_client.c`, `tcp.c`, `config.c` |
+| Header files | Same name as the related `.c` file. | `manage_client.h`, `tcp.h`, `config.h` |
+| Shared type files | Separate file for shared types. | `cacheTypes.h`, `HttpTypes.h`, `LoadBalancer.h` |
+| Utility files | Use `utils` when grouping helper functions. | `cache/utils/cache_utils.c` |
 
-## 16.2 Data type naming
+Recommended examples:
+
+```text
+main.c
+proxy_main.c
+backend_main.c
+manage_client.c
+manage_client_utils.c
+cache_utils.c
+RoundRobin.c
+LoadBalancer.h
+HttpTypes.h
+```
+
+## 16.2 Function naming
+
+Recommended convention:
+
+- Use `snake_case`.
+- Start with the module name when the function clearly belongs to a module.
+- Use verbs to describe actions.
+- Keep role startup functions separated from the general menu logic.
+
+Examples from the project:
+
+```c
+load_config()
+logger_init()
+cluster_init()
+cluster_add_server()
+lb_next_server()
+tcp_create_server()
+tcp_accept()
+tcp_connect()
+tcp_recv()
+tcp_send_all()
+cache_init()
+cache_lookup()
+cache_save()
+cache_delete()
+cache_cleanup_expired()
+http_parse_request()
+http_build_cache_key()
+http_request_is_cacheable()
+```
+
+Recommended pattern:
+
+```text
+module_action_object()
+```
+
+Examples:
+
+```c
+cache_save()
+cache_lookup()
+http_parse_request()
+tcp_send_all()
+```
+
+## 16.3 Variable naming
+
+Recommended convention:
+
+- Use `snake_case` for variables.
+- Use descriptive names instead of very short names, except for local counters.
+- Prefer names that reveal the role of the variable.
+
+Examples:
+
+```c
+client_fd
+destination_fd
+backend_name
+cache_key
+buffer_size
+bytes_read
+selected_backend
+request_buffer
+response_buffer
+```
+
+## 16.4 Data type naming
 
 Observed and recommended convention:
 
@@ -1194,7 +1345,7 @@ http_parse_result_t
 net_socket_t
 ```
 
-## 16.3 Constant and macro naming
+## 16.5 Constant and macro naming
 
 Recommended convention:
 
@@ -1212,12 +1363,15 @@ Examples:
 #define CACHE_MAX_ENTRIES 100
 ```
 
-## 16.4 General programming style
+## 16.6 General programming style
 
 The general programming style of the project is procedural and modular.
 
 Main characteristics:
 
+- `main.c` should stay focused on role selection.
+- `proxy_main.c` should contain proxy startup and orchestration logic.
+- `backend_main.c` should contain backend startup and request-processing logic.
 - Each module groups related functions.
 - `.h` files expose interfaces and shared types.
 - `.c` files contain implementations.
@@ -1243,9 +1397,51 @@ From the project root:
 make
 ```
 
-## 17.2 Running backend servers
+## 17.2 Running through the main menu
 
-Run three test backends:
+Run the main executable generated by the project. The target name depends on the current `makefile`. If the generated executable is `servidor`, use:
+
+```bash
+./servidor
+```
+
+Then choose one of the available roles:
+
+```text
+1. Run as proxy
+2. Run as backend
+```
+
+## 17.3 Running the proxy role
+
+When proxy mode is selected:
+
+- The system loads `pibl.conf`.
+- The system initializes logs.
+- The system initializes `.cache/`.
+- The system listens on the configured proxy port.
+- The system connects to the backends listed in `pibl.conf`.
+- The system does not need `www/`.
+
+Example proxy configuration:
+
+```conf
+PORT=8080
+CACHE_TTL=60
+BACKEND=127.0.0.1:5001
+BACKEND=127.0.0.1:5002
+BACKEND=127.0.0.1:5003
+```
+
+## 17.4 Running backend servers
+
+When backend mode is selected:
+
+- The backend listens on the selected port.
+- The backend uses a document root such as `./www`.
+- The backend processes HTTP requests forwarded by the proxy.
+
+If a direct backend executable is also available, three local test backends can be started like this:
 
 ```bash
 ./backend 5001 ./www backend1
@@ -1253,13 +1449,7 @@ Run three test backends:
 ./backend 5003 ./www backend3
 ```
 
-## 17.3 Running the proxy
-
-```bash
-./servidor
-```
-
-## 17.4 Testing with curl
+## 17.5 Testing with curl
 
 GET request:
 
@@ -1309,29 +1499,32 @@ CONNECT request example:
 curl.exe -v -x http://127.0.0.1:8080 https://example.com/
 ```
 
+Note: The `CONNECT` test depends on how the tunnel target is resolved and whether the proxy implementation allows the requested destination.
+
 ---
 
 # 18. Recommended functional tests
 
 | ID | Test | Command or action | Expected result |
 |---|---|---|---|
-| P01 | Proxy startup | `./servidor` | The proxy loads configuration and listens on the configured port. |
-| P02 | Backend startup | Run backend servers on configured ports | Backend servers remain available. |
-| P03 | Basic GET | `curl.exe -v http://127.0.0.1:8080/index.html` | A valid HTTP response is obtained. |
-| P04 | Basic HEAD | `curl.exe -I http://127.0.0.1:8080/index.html` | Headers are returned without body. |
-| P05 | Round Robin | Send several GET requests | Requests are distributed among backend servers. |
-| P06 | Cache miss | Request a resource for the first time | The proxy contacts a backend and saves the response if applicable. |
-| P07 | Cache hit | Repeat the request before TTL expires | The proxy responds from `.cache/` without contacting a backend. |
-| P08 | Cache expiration | Wait longer than `CACHE_TTL` and repeat the request | The expired entry is deleted or renewed. |
-| P09 | OPTIONS with `Max-Forwards: 0` | Send OPTIONS with the header set to zero | The proxy responds locally with `Allow`. |
-| P10 | OPTIONS with `Max-Forwards: 1` | Send OPTIONS with the header set to one | The proxy decrements the value and forwards the request. |
-| P11 | Unsupported method | Send an invalid method | The proxy responds with `405 Method Not Allowed`. |
-| P12 | Backend unavailable | Stop one backend and test | The system logs an error or selects an available server, depending on implementation. |
-| P13 | Missing file | Request a resource that does not exist | The backend/proxy returns the corresponding HTTP error. |
-| P14 | DELETE | Send DELETE to a test resource | Deletion is processed according to backend behavior. |
-| P15 | PUT | Send PUT with data | Creation or update is processed according to backend behavior. |
-| P16 | CONNECT | Send a request through the proxy to an HTTPS target | A TCP tunnel is established if the destination connection succeeds. |
-
+| P01 | Program startup | Run the main executable | The role-selection menu is displayed. |
+| P02 | Proxy role startup | Select proxy mode | The proxy loads `pibl.conf`, initializes cache/logs, and listens on the configured port. |
+| P03 | Backend role startup | Select backend mode | The backend listens on the selected port and uses `www/` as document root. |
+| P04 | Basic GET | `curl.exe -v http://127.0.0.1:8080/index.html` | A valid HTTP response is obtained. |
+| P05 | Basic HEAD | `curl.exe -I http://127.0.0.1:8080/index.html` | Headers are returned without body. |
+| P06 | Round Robin | Send several GET requests | Requests are distributed among backend servers. |
+| P07 | Cache miss | Request a resource for the first time | The proxy contacts a backend and saves the response if applicable. |
+| P08 | Cache hit | Repeat the request before TTL expires | The proxy responds from `.cache/` without contacting a backend. |
+| P09 | Cache expiration | Wait longer than `CACHE_TTL` and repeat the request | The expired entry is deleted or renewed. |
+| P10 | OPTIONS with `Max-Forwards: 0` | Send OPTIONS with the header set to zero | The proxy responds locally with `Allow`. |
+| P11 | OPTIONS with `Max-Forwards: 1` | Send OPTIONS with the header set to one | The proxy decrements the value and forwards the request. |
+| P12 | Unsupported method | Send an invalid method | The proxy responds with `405 Method Not Allowed`. |
+| P13 | Backend unavailable | Stop one backend and test | The system logs an error or selects an available server, depending on implementation. |
+| P14 | Missing file | Request a resource that does not exist | The backend/proxy returns the corresponding HTTP error. |
+| P15 | DELETE | Send DELETE to a test resource | Deletion is processed according to backend behavior. |
+| P16 | PUT | Send PUT with data | Creation or update is processed according to backend behavior. |
+| P17 | CONNECT | Send a request through the proxy to an HTTPS target | A TCP tunnel is established if the destination connection succeeds. |
+| P18 | Proxy deployment without `www/` | Run proxy role on a folder without `www/` | Proxy starts correctly because static files belong to backend servers. |
 
 ---
 
@@ -1339,9 +1532,9 @@ curl.exe -v -x http://127.0.0.1:8080 https://example.com/
 
 WebCluster demonstrates the implementation of a network system in C that integrates core concepts of client-server architecture, TCP communication, concurrency, HTTP processing, load balancing, backend server execution, and persistent caching.
 
-The project modularization separates responsibilities and improves code maintainability. The proxy uses threads to handle multiple clients concurrently, while Round Robin distributes requests among several backend servers. The disk cache reduces the need to contact a backend when a valid response has already been stored.
+The architectural change that moved the old proxy startup logic from `main.c` into `proxy_main.c` improves separation of responsibilities. Now, `main.c` works as a general role-selection menu, while `proxy_main.c` and `backend_main.c` contain role-specific behavior.
 
-The backend executable based on `backend_main.c` is also an important part of the system because it allows the project to simulate or deploy real backend servers using the same codebase and HTTP processing logic.
+The proxy uses threads to handle multiple clients concurrently, while Round Robin distributes requests among several backend servers. The disk cache reduces the need to contact a backend when a valid response has already been stored. Backend servers use `backend_main.c` and the `www/` document root to serve or process HTTP resources.
 
 This project provides a functional academic foundation for understanding how real infrastructure components such as reverse proxies, load balancers, HTTP intermediaries, and backend servers work internally.
 
