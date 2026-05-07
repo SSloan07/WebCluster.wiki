@@ -323,11 +323,6 @@ tcp_send_all(...)
 tcp_close(...)
 tcp_handle_connect(...)
 ```
-
-Importance of this module:
-
-> This module separates network logic from the rest of the system. Because of this, `main.c`, `backend_main.c`, and `manage_client.c` can use clearer functions without directly manipulating every socket detail.
-
 ---
 
 ## 7.5 Proxy and load balancer module
