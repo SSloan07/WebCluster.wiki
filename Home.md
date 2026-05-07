@@ -362,7 +362,7 @@ Field meaning:
 |---|---|
 | `servers` | Array of registered backend servers. |
 | `server_count` | Total number of configured servers. |
-| `current` | Index used to remember the next server in Round Robin. |
+| `current` | Index used to remember the last server that got a request, for Round Robin. |
 | `alive_count` | Number of active servers detected. |
 
 ---
